@@ -1,0 +1,65 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/sparxfort1ano/labtrack-313/internal/core/config"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/healthcheck"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/middleware"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
+	"go.uber.org/zap"
+)
+
+func main() {
+	healthcheckMode := flag.Bool("healthcheck", false, "probe /health and exit (for Docker healthcheck)")
+	flag.Parse()
+
+	cfg := config.NewConfigMust()
+
+	if *healthcheckMode {
+		if err := healthcheck.Probe(cfg.HTTPConfig.Addr); err != nil {
+			fmt.Fprintln(os.Stderr, "healthcheck failed:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
+	log, err := logger.NewLogger(cfg.LoggerConfig)
+	if err != nil {
+		fmt.Println("failed to init app logger:", err)
+		os.Exit(1)
+	}
+	defer log.Close()
+
+	log.Debug("display time zone", zap.Any("zone", cfg.TimeZone.String()))
+
+	log.Debug("initializing HTTP server")
+	httpServer := server.NewHTTPServer(
+		cfg.HTTPConfig,
+		log,
+		middleware.RequestID(),
+		middleware.Logger(log),
+		middleware.Trace(),
+		middleware.Panic(),
+	)
+
+	httpServer.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, "<h1>LabTrack 313</h1><p>Hello from Go!</p>")
+	})
+	httpServer.HandleFunc("GET "+healthcheck.Path, healthcheck.Handler)
+
+	if err := httpServer.Run(ctx); err != nil {
+		log.Error("HTTP server run error", zap.Error(err))
+	}
+}
