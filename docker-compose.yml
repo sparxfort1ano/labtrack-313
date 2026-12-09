@@ -1,0 +1,76 @@
+services:
+  labtrack:
+    build:
+      context: ${PROJECT_ROOT}
+      dockerfile: ./cmd/labtrack/Dockerfile
+    container_name: labtrack
+    environment:
+      - TIME_ZONE=${TIME_ZONE}
+
+      - HTTP_ADDR=:${HTTP_PORT}
+      - HTTP_SHUTDOWN_TIMEOUT=${HTTP_SHUTDOWN_TIMEOUT}
+      - HTTP_READ_TIMEOUT=${HTTP_READ_TIMEOUT}
+      - HTTP_WRITE_TIMEOUT=${HTTP_WRITE_TIMEOUT}
+      - HTTP_IDLE_TIMEOUT=${HTTP_IDLE_TIMEOUT}
+
+      - POSTGRES_HOST=labtrack-postgres
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_PORT=5432
+      - POSTGRES_SSL_MODE=${POSTGRES_SSL_MODE}
+
+      - LOGGER_LEVEL=${LOGGER_LEVEL}
+    ports:
+      - "${HTTP_PORT}:${HTTP_PORT}"
+    depends_on:
+      labtrack-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/labtrack", "-healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  labtrack-postgres:
+    image: postgres:16-bookworm
+    container_name: labtrack-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata-labtrack:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  labtrack-port-forward:
+    image: alpine/socat:1.8.0.3
+    container_name: labtrack-port-forwarder
+    command: tcp-listen:5432,fork,reuseaddr tcp-connect:labtrack-postgres:5432
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    depends_on:
+      labtrack-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata-labtrack: {}
