@@ -14,6 +14,8 @@ import (
 	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/middleware"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
+	"github.com/sparxfort1ano/labtrack-313/migrations"
 	"go.uber.org/zap"
 )
 
@@ -42,6 +44,18 @@ func main() {
 	defer log.Close()
 
 	log.Debug("display time zone", zap.Any("zone", cfg.TimeZone.String()))
+
+	log.Debug("initializing postgres connection pool")
+	pool, err := postgres.NewPool(ctx, cfg.PostgresConfig)
+	if err != nil {
+		log.Fatal("failed to initialize postgres pool", zap.Error(err))
+	}
+	defer pool.Close()
+
+	log.Debug("applying migrations")
+	if err := postgres.Migrate(ctx, pool, migrations.FS); err != nil {
+		log.Fatal("failed tp apply migrations", zap.Error(err))
+	}
 
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(

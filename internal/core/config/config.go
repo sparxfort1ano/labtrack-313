@@ -7,12 +7,14 @@ import (
 	"github.com/caarlos0/env/v11"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
 )
 
 type Config struct {
-	TimeZone     *time.Location `env:"TIME_ZONE" envDefault:"Europe/Moscow"`
-	HTTPConfig   server.Config  `envPrefix:"HTTP_"`
-	LoggerConfig logger.Config  `envPrefix:"LOGGER_"`
+	TimeZone       *time.Location  `env:"TIME_ZONE" envDefault:"Europe/Moscow"`
+	HTTPConfig     server.Config   `envPrefix:"HTTP_"`
+	LoggerConfig   logger.Config   `envPrefix:"LOGGER_"`
+	PostgresConfig postgres.Config `envPrefix:"POSTGRES_"`
 }
 
 func NewConfigMust() Config {
