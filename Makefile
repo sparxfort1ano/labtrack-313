@@ -4,7 +4,7 @@ export PROJECT_ROOT=${shell pwd}
 
 DC = docker compose -p labtrack-env -f docker-compose.yml --env-file .env
 
-env-up: ## Env: Launch Postgres (waits until healthy)
+env-up: ## Env: Launch Postgres
 	@$(DC) up -d --wait labtrack-postgres
 
 env-down: ## Env: Stop Postgres
@@ -25,7 +25,6 @@ port-forwarder: ## Env: Start the socat container (for local testing only)
 port-close: ## Env: Stop the socat container
 	@$(DC) stop labtrack-port-forward
 
-
 run: ## Go: Run the app locally (for development)
 	@set -a && . ./.env && set +a && \
 	export POSTGRES_HOST=localhost && \
@@ -41,10 +40,10 @@ undeploy: ## Go: Stop the app in Docker
 	@$(DC) stop labtrack
 
 
-ps: ## Env: View running services
+ps: ## Util: View running services
 	@$(DC) ps
 
-logs: ## Env: Follow app logs in Docker
+logs: ## Util: Follow app logs in Docker
 	@$(DC) logs -f labtrack
 
 go-get: ## Util: go get (make go-get path=github.com/pkg/name)
@@ -53,6 +52,15 @@ go-get: ## Util: go get (make go-get path=github.com/pkg/name)
 		exit 1; \
 	fi; \
 	go get $(path)
+
+migration: ## Util: create a migration (make migration name=add_something)
+	@if [ -z "$(name)" ]; then \
+		echo "Отсутствует параметр name. Пример: make migration name=add_something"; \
+		exit 1; \
+	fi; \
+		go run github.com/pressly/goose/v3/cmd/goose@latest \
+		-dir migrations \
+		create -s $(name) sql
 
 help: ## Show help for commands
 	@echo "=== Help ==="
