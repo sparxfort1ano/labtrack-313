@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	TimeZone       *time.Location  `env:"TIME_ZONE" envDefault:"Europe/Moscow"`
+	SeedOnStart    bool            `env:"SEED_ON_START" envDefault:"true"`
 	HTTPConfig     server.Config   `envPrefix:"HTTP_"`
 	LoggerConfig   logger.Config   `envPrefix:"LOGGER_"`
 	PostgresConfig postgres.Config `envPrefix:"POSTGRES_"`
