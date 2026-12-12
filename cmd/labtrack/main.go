@@ -15,6 +15,7 @@ import (
 	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
+	"github.com/sparxfort1ano/labtrack-313/internal/seed"
 	"github.com/sparxfort1ano/labtrack-313/migrations"
 	"go.uber.org/zap"
 )
@@ -55,6 +56,14 @@ func main() {
 	log.Debug("applying migrations")
 	if err := postgres.Migrate(ctx, pool, migrations.FS); err != nil {
 		log.Fatal("failed tp apply migrations", zap.Error(err))
+	}
+
+	if cfg.SeedOnStart {
+		seeded, err := seed.Seed(ctx, pool)
+		if err != nil {
+			log.Fatal("failed to seed database", zap.Error(err))
+		}
+		log.Info("demo data", zap.Bool("seeded", seeded))
 	}
 
 	log.Debug("initializing HTTP server")
