@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -11,12 +12,20 @@ import (
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/config"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/healthcheck"
-	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/middleware"
-	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/timeutil"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
+	equipmentPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/repository/postgres"
+	equipmentService "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/service"
+	equipmentHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/transport/http"
+	locationsPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/locations/repository/postgres"
+	locationsService "github.com/sparxfort1ano/labtrack-313/internal/features/locations/service"
 	"github.com/sparxfort1ano/labtrack-313/internal/seed"
 	"github.com/sparxfort1ano/labtrack-313/migrations"
+	"github.com/sparxfort1ano/labtrack-313/web"
 	"go.uber.org/zap"
 )
 
@@ -66,6 +75,20 @@ func main() {
 		log.Info("demo data", zap.Bool("seeded", seeded))
 	}
 
+	locationsSvc := locationsService.NewLocationsService(
+		locationsPostgres.NewLocationsRepository(pool),
+	)
+	equipmentSvc := equipmentService.NewEquipmentService(
+		equipmentPostgres.NewEquipmentRepository(pool),
+	)
+
+	renderer, err := render.New(web.FS, timeutil.NewFormatter(cfg.TimeZone))
+	if err != nil {
+		log.Fatal("failed to init templates", zap.Error(err))
+	}
+
+	equipmentHandler := equipmentHTTP.NewEquipmentHTTPHandler(equipmentSvc, locationsSvc, renderer)
+
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(
 		cfg.HTTPConfig,
@@ -76,9 +99,16 @@ func main() {
 		middleware.Panic(),
 	)
 
+	httpServer.RegisterRoutes(equipmentHandler.Routes()...)
+
+	staticFS, err := fs.Sub(web.FS, "static")
+	if err != nil {
+		log.Fatal("failed to open static fs", zap.Error(err))
+	}
+	httpServer.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(staticFS)))
+
 	httpServer.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, "<h1>LabTrack 313</h1><p>Hello from Go!</p>")
+		http.Redirect(w, r, "/equipment", http.StatusSeeOther)
 	})
 	httpServer.HandleFunc("GET "+healthcheck.Path, healthcheck.Handler)
 
