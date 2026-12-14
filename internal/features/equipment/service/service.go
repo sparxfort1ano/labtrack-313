@@ -11,6 +11,7 @@ import (
 type EquipmentRepository interface {
 	List(ctx context.Context, f domain.EquipmentFilter) ([]domain.Equipment, error)
 	Get(ctx context.Context, id int) (domain.Equipment, error)
+	Events(ctx context.Context, equipmentID int) ([]domain.Event, error)
 }
 
 type EquipmentService struct {
@@ -38,4 +39,12 @@ func (s *EquipmentService) Get(ctx context.Context, id int) (domain.Equipment, e
 		return domain.Equipment{}, fmt.Errorf("get equipment: %w", err)
 	}
 	return e, nil
+}
+
+func (s *EquipmentService) Events(ctx context.Context, equipmentID int) ([]domain.Event, error) {
+	items, err := s.repo.Events(ctx, equipmentID)
+	if err != nil {
+		return nil, fmt.Errorf("list events: %w", err)
+	}
+	return items, nil
 }

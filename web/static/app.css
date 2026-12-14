@@ -3,3 +3,7 @@
 .badge-needs_service  { background: #ef6c00; }
 .badge-in_repair      { background: #c62828; }
 .badge-decommissioned { background: #616161; }
+.flash-error { background: #c62828; color: #fff; padding: .75rem 1rem; }
+.timeline { list-style: none; padding: 0; }
+.timeline li { padding: .4rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
+.timeline time { color: var(--pico-muted-color); margin-right: .5rem; }

@@ -14,6 +14,7 @@ type TicketsRepository interface {
 	Get(ctx context.Context, id int) (domain.Ticket, error)
 	Transition(ctx context.Context, id int, from, to domain.TicketStatus, resolution *string) error
 	Kinds(ctx context.Context) ([]domain.TicketKind, error)
+	ListByEquipment(ctx context.Context, equipmentID int) ([]domain.Ticket, error)
 }
 
 type TicketsService struct {
@@ -81,4 +82,13 @@ func (s *TicketsService) Get(ctx context.Context, id int) (domain.Ticket, error)
 		return domain.Ticket{}, fmt.Errorf("get ticket: %w", err)
 	}
 	return t, nil
+}
+
+func (s *TicketsService) ListByEquipment(ctx context.Context, equipmentID int) ([]domain.Ticket, error) {
+	items, err := s.repo.ListByEquipment(ctx, equipmentID)
+	if err != nil {
+		return nil, fmt.Errorf("list tickets: %w", err)
+	}
+
+	return items, nil
 }
