@@ -1,7 +1,13 @@
 {{define "content"}}
 <h1>Оборудование</h1>
 
-<form method="get" action="/equipment" class="grid">
+<form method="get" action="/equipment" class="grid"
+      hx-get="/equipment"
+      hx-trigger="change"
+      hx-target="#equipment-table"
+      hx-swap="outerHTML"
+      hx-push-url="true">
+      
   <select name="location" aria-label="Локация">
     <option value="">Все локации</option>
     {{range .Locations}}
@@ -16,7 +22,7 @@
     {{end}}
   </select>
 
-  <button type="submit">Применить</button>
+  <noscript><button type="submit">Применить</button></noscript>
 </form>
 
 {{template "equipment_table" .}}
