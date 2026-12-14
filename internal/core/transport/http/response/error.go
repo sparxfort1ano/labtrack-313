@@ -21,6 +21,9 @@ func Error(w http.ResponseWriter, r *http.Request, err error, msg string) {
 	case errors.Is(err, errs.ErrNotFound):
 		code = http.StatusNotFound
 		log.Warn(msg, zap.Error(err))
+	case errors.Is(err, errs.ErrConflict):
+		code = http.StatusConflict
+		log.Warn(msg, zap.Error(err))
 	default:
 		log.Error(msg, zap.Error(err))
 	}
