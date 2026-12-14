@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/middleware"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
 	"go.uber.org/zap"
 )
 
@@ -43,6 +43,22 @@ func NewHTTPServer(
 // HandleFunc registers a route.
 func (s *HTTPServer) HandleFunc(pattern string, h http.HandlerFunc) {
 	s.mux.HandleFunc(pattern, h)
+}
+
+type Route struct {
+	Pattern string
+	Handler http.HandlerFunc
+}
+
+// RegisterRoutes registers multiple routes.
+func (s *HTTPServer) RegisterRoutes(routes ...Route) {
+	for _, r := range routes {
+		s.HandleFunc(r.Pattern, r.Handler)
+	}
+}
+
+func (s *HTTPServer) Handle(pattern string, h http.Handler) {
+	s.mux.Handle(pattern, h)
 }
 
 // Run starts the server and blocks until ctx is cancelled.

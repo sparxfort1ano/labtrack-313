@@ -22,7 +22,7 @@ func NewEquipmentService(repo EquipmentRepository) *EquipmentService {
 }
 
 func (s *EquipmentService) List(ctx context.Context, f domain.EquipmentFilter) ([]domain.Equipment, error) {
-	if f.Status != nil && f.Status.Valid() {
+	if f.Status != nil && !f.Status.Valid() {
 		return nil, fmt.Errorf("status %q: %w", *f.Status, errs.ErrInvalidArgument)
 	}
 	items, err := s.repo.List(ctx, f)

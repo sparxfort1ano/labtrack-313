@@ -1,0 +1,48 @@
+{{define "content"}}
+<h1>Оборудование</h1>
+
+<form method="get" action="/equipment" class="grid">
+  <select name="location" aria-label="Локация">
+    <option value="">Все локации</option>
+    {{range .Locations}}
+      <option value="{{.ID}}" {{if eq .ID $.LocationID}}selected{{end}}>{{.Name}}</option>
+    {{end}}
+  </select>
+
+  <select name="status" aria-label="Статус">
+    <option value="">Все статусы</option>
+    {{range .Statuses}}
+      <option value="{{.Value}}" {{if eq .Value $.Status}}selected{{end}}>{{.Label}}</option>
+    {{end}}
+  </select>
+
+  <button type="submit">Применить</button>
+</form>
+
+{{template "equipment_table" .}}
+{{end}}
+
+{{define "equipment_table"}}
+<div id="equipment-table">
+  <p>Найдено: {{len .Items}}</p>
+  <table>
+    <thead>
+      <tr><th>Инв. номер</th><th>Название</th><th>Локация</th><th>ОС</th><th>Статус</th><th>Введено</th></tr>
+    </thead>
+    <tbody>
+      {{range .Items}}
+      <tr>
+        <td>{{.InventoryNumber}}</td>
+        <td>{{.Name}}</td>
+        <td>{{.Location.Name}}</td>
+        <td>{{.OS}}</td>
+        <td><span class="badge badge-{{.Status}}">{{statusLabel .Status}}</span></td>
+        <td>{{fmtTime .CreatedAt}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="6">Ничего не найдено</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

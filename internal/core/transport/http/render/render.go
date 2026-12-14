@@ -1,0 +1,79 @@
+package render
+
+import (
+	"bytes"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"path"
+
+	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/timeutil"
+)
+
+const layout = "templates/layout.html"
+
+// Renderer holds one parsed template set per page: layout + that page.
+type Renderer struct {
+	pages map[string]*template.Template
+}
+
+// New does templates loading and parsing on start-up.
+func New(fsys fs.FS, tz *timeutil.Formatter) (*Renderer, error) {
+	funcs := template.FuncMap{
+		"fmtTime":     tz.Format,
+		"statusLabel": StatusLabel,
+	}
+
+	files, err := fs.Glob(fsys, "templates/*.html")
+	if err != nil {
+		return nil, fmt.Errorf("glob templates: %w", err)
+	}
+
+	pages := make(map[string]*template.Template)
+	for _, f := range files {
+		if f == layout {
+			continue
+		}
+		name := path.Base(f)
+		t, err := template.New(name).Funcs(funcs).ParseFS(fsys, layout, f)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", f, err)
+		}
+		pages[name] = t
+	}
+	return &Renderer{pages: pages}, nil
+}
+
+// Page renders layout + page. It renders into a buffer first, so a template
+// error gives a clean 500 instead of a half-written page.
+func (r *Renderer) Page(w http.ResponseWriter, code int, page string, data any) error {
+	t, ok := r.pages[page]
+	if !ok {
+		return fmt.Errorf("unknown page %q", page)
+	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "layout.html", data); err != nil {
+		return fmt.Errorf("execute %s: %w", page, err)
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(code)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+// StatusLabel is presentation-only: the DB stores codes, the UI shows Russian text.
+func StatusLabel(s domain.EquipmentStatus) string {
+	switch s {
+	case domain.StatusOperational:
+		return "Исправно"
+	case domain.StatusNeedsService:
+		return "Требует обслуживания"
+	case domain.StatusInRepair:
+		return "В ремонте"
+	case domain.StatusDecommissioned:
+		return "Списано"
+	}
+	return string(s)
+}

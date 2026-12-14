@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
-	"github.com/sparxfort1ano/labtrack-313/internal/core/http/transport/server"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/logger"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
 )
 
 type Config struct {

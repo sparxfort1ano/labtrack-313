@@ -1,0 +1,5 @@
+.badge { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; font-size: .8rem; color: #fff; white-space: nowrap; }
+.badge-operational    { background: #2e7d32; }
+.badge-needs_service  { background: #ef6c00; }
+.badge-in_repair      { background: #c62828; }
+.badge-decommissioned { background: #616161; }
