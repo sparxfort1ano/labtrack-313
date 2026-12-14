@@ -22,8 +22,11 @@ type Renderer struct {
 // New does templates loading and parsing on start-up.
 func New(fsys fs.FS, tz *timeutil.Formatter) (*Renderer, error) {
 	funcs := template.FuncMap{
-		"fmtTime":     tz.Format,
-		"statusLabel": StatusLabel,
+		"fmtTime":           tz.Format,
+		"statusLabel":       StatusLabel,
+		"priorityLabel":     PriorityLabel,
+		"ticketStatusLabel": TicketStatusLabel,
+		"eventLabel":        EventLabel,
 	}
 
 	files, err := fs.Glob(fsys, "templates/*.html")
@@ -92,4 +95,44 @@ func StatusLabel(s domain.EquipmentStatus) string {
 		return "Списано"
 	}
 	return string(s)
+}
+
+var priorityLabels = map[domain.TicketPriority]string{
+	domain.PriorityLow:    "Низкий",
+	domain.PriorityMedium: "Средний",
+	domain.PriorityHigh:   "Высокий",
+}
+
+var ticketStatusLabels = map[domain.TicketStatus]string{
+	domain.TicketNew:        "Новая",
+	domain.TicketInProgress: "В работе",
+	domain.TicketClosed:     "Закрыта",
+}
+
+var eventLabels = map[domain.EventKind]string{
+	domain.EventCommissioned:    "Ввод в эксплуатацию",
+	domain.EventSoftwareChanged: "Смена ПО",
+	domain.EventFailureReported: "Сообщено о неисправности",
+	domain.EventRepairStarted:   "Ремонт начат",
+	domain.EventRepairFinished:  "Ремонт завершён",
+	domain.EventDecommissioned:  "Списано",
+}
+
+func PriorityLabel(p domain.TicketPriority) string {
+	return label(priorityLabels, p)
+}
+
+func TicketStatusLabel(s domain.TicketStatus) string {
+	return label(ticketStatusLabels, s)
+}
+
+func EventLabel(k domain.EventKind) string {
+	return label(eventLabels, k)
+}
+
+func label[K ~string](m map[K]string, k K) string {
+	if l, ok := m[k]; ok {
+		return l
+	}
+	return string(k)
 }

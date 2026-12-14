@@ -23,6 +23,9 @@ import (
 	equipmentHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/transport/http"
 	locationsPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/locations/repository/postgres"
 	locationsService "github.com/sparxfort1ano/labtrack-313/internal/features/locations/service"
+	ticketsPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/tickets/repository/postgres"
+	ticketsService "github.com/sparxfort1ano/labtrack-313/internal/features/tickets/service"
+	ticketsHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/tickets/transport/http"
 	"github.com/sparxfort1ano/labtrack-313/internal/seed"
 	"github.com/sparxfort1ano/labtrack-313/migrations"
 	"github.com/sparxfort1ano/labtrack-313/web"
@@ -81,13 +84,23 @@ func main() {
 	equipmentSvc := equipmentService.NewEquipmentService(
 		equipmentPostgres.NewEquipmentRepository(pool),
 	)
+	ticketsSvc := ticketsService.NewTicketsService(
+		ticketsPostgres.NewTicketsRepository(pool),
+	)
 
 	renderer, err := render.New(web.FS, timeutil.NewFormatter(cfg.TimeZone))
 	if err != nil {
 		log.Fatal("failed to init templates", zap.Error(err))
 	}
 
-	equipmentHandler := equipmentHTTP.NewEquipmentHTTPHandler(equipmentSvc, locationsSvc, renderer)
+	equipmentHandler := equipmentHTTP.NewEquipmentHTTPHandler(
+		equipmentSvc,
+		locationsSvc,
+		ticketsSvc,
+		renderer,
+	)
+
+	ticketsHandler := ticketsHTTP.NewTicketsHTTPHandler(ticketsSvc)
 
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(
@@ -100,6 +113,7 @@ func main() {
 	)
 
 	httpServer.RegisterRoutes(equipmentHandler.Routes()...)
+	httpServer.RegisterRoutes(ticketsHandler.Routes()...)
 
 	staticFS, err := fs.Sub(web.FS, "static")
 	if err != nil {

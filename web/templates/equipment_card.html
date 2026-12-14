@@ -1,0 +1,83 @@
+{{define "content"}}
+<p><a href="/equipment">← К списку</a></p>
+{{template "card" .}}
+{{end}}
+
+{{define "card"}}
+<div id="card">
+  <hgroup>
+    <h1>{{.Equipment.Name}}</h1>
+    <p>{{.Equipment.InventoryNumber}} · {{.Equipment.Location.Name}}</p>
+  </hgroup>
+  <p><span class="badge badge-{{.Equipment.Status}}">{{statusLabel .Equipment.Status}}</span></p>
+  <p>
+    ОС: {{if .Equipment.OS}}{{.Equipment.OS}}{{else}}—{{end}}<br>
+    ПО: {{range $i, $s := .Equipment.Software}}{{if $i}}, {{end}}{{$s}}{{else}}—{{end}}<br>
+    Введено: {{fmtTime .Equipment.CreatedAt}}
+  </p>
+
+  <h2>Текущая заявка</h2>
+  {{with .OpenTicket}}
+  <article>
+    <header>№{{.ID}} · {{.Kind.Name}} · приоритет: {{priorityLabel .Priority}} · {{ticketStatusLabel .Status}}</header>
+    <p>{{.Description}}</p>
+    <footer>
+      {{if eq .Status "new"}}
+      <button hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/start"
+              hx-target="#card" hx-swap="outerHTML">Взять в работу</button>
+      {{else}}
+      <form hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/close"
+            hx-target="#card" hx-swap="outerHTML">
+        <input name="resolution" placeholder="Что сделано" required maxlength="500">
+        <button type="submit">Закрыть заявку</button>
+      </form>
+      {{end}}
+    </footer>
+  </article>
+  {{else}}
+    {{if ne $.Equipment.Status "decommissioned"}}
+    <form hx-post="/equipment/{{.Equipment.ID}}/tickets" hx-target="#card" hx-swap="outerHTML">
+      <div class="grid">
+        <select name="kind" aria-label="Тип проблемы" required>
+          {{range .Kinds}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+        </select>
+        <select name="priority" aria-label="Приоритет">
+          <option value="low">Низкий</option>
+          <option value="medium" selected>Средний</option>
+          <option value="high">Высокий</option>
+        </select>
+      </div>
+      <textarea name="description" placeholder="Опишите проблему" required maxlength="1000"></textarea>
+      <button type="submit">Сообщить о проблеме</button>
+    </form>
+    {{else}}
+    <p>Оборудование списано, заявки не принимаются.</p>
+    {{end}}
+  {{end}}
+
+  <h2>Заявки</h2>
+  {{if .Tickets}}
+  <table>
+    <thead><tr><th>№</th><th>Тип</th><th>Описание</th><th>Статус</th><th>Создана</th><th>Закрыта</th><th>Результат</th></tr></thead>
+    <tbody>
+    {{range .Tickets}}
+      <tr>
+        <td>{{.ID}}</td><td>{{.Kind.Name}}</td><td>{{.Description}}</td>
+        <td>{{ticketStatusLabel .Status}}</td>
+        <td>{{fmtTime .CreatedAt}}</td>
+        <td>{{with .ClosedAt}}{{fmtTime .}}{{end}}</td>
+        <td>{{with .Resolution}}{{.}}{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p>Заявок не было.</p>{{end}}
+
+  <h2>История</h2>
+  <ul class="timeline">
+  {{range .Events}}
+    <li><time>{{fmtTime .CreatedAt}}</time><strong>{{eventLabel .Kind}}</strong>{{if .Comment}}: {{.Comment}}{{end}}</li>
+  {{end}}
+  </ul>
+</div>
+{{end}}

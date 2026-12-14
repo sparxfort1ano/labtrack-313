@@ -38,7 +38,7 @@
     <tbody>
       {{range .Items}}
       <tr>
-        <td>{{.InventoryNumber}}</td>
+        <td><a href="/equipment/{{.ID}}">{{.InventoryNumber}}</a></td>
         <td>{{.Name}}</td>
         <td>{{.Location.Name}}</td>
         <td>{{.OS}}</td>

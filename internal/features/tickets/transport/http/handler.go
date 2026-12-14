@@ -1,0 +1,101 @@
+package http
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/request"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
+)
+
+type TicketsService interface {
+	Create(ctx context.Context, t domain.Ticket) (domain.Ticket, error)
+	Start(ctx context.Context, id int) error
+	Close(ctx context.Context, id int, resolution string) error
+}
+
+type TicketsHTTPHandler struct {
+	tickets TicketsService
+}
+
+func NewTicketsHTTPHandler(tickets TicketsService) *TicketsHTTPHandler {
+	return &TicketsHTTPHandler{tickets: tickets}
+}
+
+func (h *TicketsHTTPHandler) Routes() []server.Route {
+	return []server.Route{
+		{Pattern: "POST /equipment/{id}/tickets", Handler: h.Create},
+		{Pattern: "POST /equipment/{id}/tickets/{ticketID}/start", Handler: h.Start},
+		{Pattern: "POST /equipment/{id}/tickets/{ticketID}/close", Handler: h.Close},
+	}
+}
+
+// backToCard is the "Redirect" of Post/Redirect/Get: the client re-fetches the card.
+func backToCard(w http.ResponseWriter, r *http.Request, equipmentID int) {
+	http.Redirect(w, r, fmt.Sprintf("/equipment/%d", equipmentID), http.StatusSeeOther)
+}
+
+func (h *TicketsHTTPHandler) Create(w http.ResponseWriter, r *http.Request) {
+	eqID, err := request.PathInt(r, "id")
+	if err != nil {
+		response.Error(w, r, err, "failed to parse equipment id")
+		return
+	}
+
+	kindID, err := request.FormInt(r, "kind")
+	if err != nil {
+		response.Error(w, r, err, "failed to parse ticket kind")
+		return
+	}
+
+	_, err = h.tickets.Create(r.Context(), domain.Ticket{
+		EquipmentID: eqID,
+		Kind:        domain.TicketKind{ID: kindID},
+		Description: r.PostFormValue("description"),
+		Priority:    domain.TicketPriority(r.PostFormValue("priority")),
+	})
+	if err != nil {
+		response.Error(w, r, err, "failed to create ticket")
+		return
+	}
+	backToCard(w, r, eqID)
+}
+
+func (h *TicketsHTTPHandler) Start(w http.ResponseWriter, r *http.Request) {
+	eqID, ticketID, err := ids(r)
+	if err != nil {
+		response.Error(w, r, err, "failed to parse ids")
+		return
+	}
+	if err := h.tickets.Start(r.Context(), ticketID); err != nil {
+		response.Error(w, r, err, "failed to start ticket")
+		return
+	}
+	backToCard(w, r, eqID)
+}
+
+func (h *TicketsHTTPHandler) Close(w http.ResponseWriter, r *http.Request) {
+	eqID, ticketID, err := ids(r)
+	if err != nil {
+		response.Error(w, r, err, "failed to parse ids")
+		return
+	}
+	if err := h.tickets.Close(r.Context(), ticketID, r.PostFormValue("resolution")); err != nil {
+		response.Error(w, r, err, "failed to close ticket")
+		return
+	}
+	backToCard(w, r, eqID)
+}
+
+func ids(r *http.Request) (equipmentID, ticketID int, err error) {
+	if equipmentID, err = request.PathInt(r, "id"); err != nil {
+		return 0, 0, err
+	}
+	if ticketID, err = request.PathInt(r, "ticketID"); err != nil {
+		return 0, 0, err
+	}
+	return equipmentID, ticketID, nil
+}
