@@ -63,6 +63,22 @@ func (r *Renderer) Page(w http.ResponseWriter, code int, page string, data any) 
 	return err
 }
 
+// Fragment renders a single named template block (for HTMX partial responses).
+func (r *Renderer) Fragment(w http.ResponseWriter, code int, page, block string, data any) error {
+	t, ok := r.pages[page]
+	if !ok {
+		return fmt.Errorf("unknown page %q", page)
+	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, block, data); err != nil {
+		return fmt.Errorf("execute %s/%s: %w", page, block, err)
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(code)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StatusLabel is presentation-only: the DB stores codes, the UI shows Russian text.
 func StatusLabel(s domain.EquipmentStatus) string {
 	switch s {
