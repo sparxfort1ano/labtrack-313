@@ -21,6 +21,8 @@ import (
 	dashboardPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/repository/postgres"
 	dashboardService "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/service"
 	dashboardHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/transport/http"
+	demoService "github.com/sparxfort1ano/labtrack-313/internal/features/demo/service"
+	demoHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/demo/transport/http"
 	equipmentPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/repository/postgres"
 	equipmentService "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/service"
 	equipmentHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/transport/http"
@@ -110,6 +112,11 @@ func main() {
 		dashboardService.NewDashboardService(dashboardPostgres.NewDashboardRepository(pool)),
 		renderer,
 	)
+	demoHandler := demoHTTP.NewDemoHTTPHandler(
+		demoService.NewDemoService(equipmentSvc, ticketsSvc, func(ctx context.Context) error {
+			return seed.Reset(ctx, pool)
+		}),
+	)
 
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(
@@ -126,6 +133,7 @@ func main() {
 	httpServer.RegisterRoutes(sessionHTTP.NewSessionHTTPHandler().Routes()...)
 	httpServer.RegisterRoutes(locationsHandler.Routes()...)
 	httpServer.RegisterRoutes(dashboardHandler.Routes()...)
+	httpServer.RegisterRoutes(demoHandler.Routes()...)
 
 	staticFS, err := fs.Sub(web.FS, "static")
 	if err != nil {
