@@ -1,0 +1,42 @@
+{{define "content"}}
+<h1>Локации</h1>
+{{template "locations_list" .}}
+{{end}}
+
+{{define "locations_list"}}
+<div id="locations">
+  {{if .Role.CanManageEquipment}}
+  <form method="post" action="/locations" hx-post="/locations" hx-target="#locations" hx-swap="outerHTML">
+    <div class="grid">
+      <input name="name" placeholder="Название" required maxlength="100">
+      <input name="description" placeholder="Описание" maxlength="300">
+      <button type="submit">Добавить</button>
+    </div>
+  </form>
+  {{end}}
+  <table>
+    <thead><tr><th>Название</th><th>Описание</th>{{if .Role.CanManageEquipment}}<th></th>{{end}}</tr></thead>
+    <tbody>
+    {{range .Items}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td>{{.Description}}</td>
+        {{if $.Role.CanManageEquipment}}
+        <td>
+          <details>
+            <summary>Изменить</summary>
+            <form method="post" action="/locations/{{.ID}}" hx-post="/locations/{{.ID}}"
+                  hx-target="#locations" hx-swap="outerHTML">
+              <input name="name" value="{{.Name}}" required maxlength="100">
+              <input name="description" value="{{.Description}}" maxlength="300">
+              <button type="submit">Сохранить</button>
+            </form>
+          </details>
+        </td>
+        {{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

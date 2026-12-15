@@ -1,6 +1,6 @@
 {{define "content"}}
 <h1>Оборудование</h1>
-
+{{if .Role.CanManageEquipment}}<p><a href="/equipment/new" role="button">+ Новое рабочее место</a></p>{{end}}
 <form method="get" action="/equipment" class="grid"
       hx-get="/equipment"
       hx-trigger="change"

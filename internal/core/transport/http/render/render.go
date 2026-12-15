@@ -87,6 +87,15 @@ func (r *Renderer) Fragment(w http.ResponseWriter, code int, page, block string,
 	return err
 }
 
+// View answers with the fragment for HTMX requests and with the full page otherwise.
+func (r *Renderer) View(w http.ResponseWriter, req *http.Request, page, block string, data any) error {
+	w.Header().Add("Vary", "HX-Request")
+	if req.Header.Get("HX-Request") == "true" {
+		return r.Fragment(w, http.StatusOK, page, block, data)
+	}
+	return r.Page(w, http.StatusOK, page, data)
+}
+
 // StatusLabel is presentation-only: the DB stores codes, the UI shows Russian text.
 func StatusLabel(s domain.EquipmentStatus) string {
 	switch s {

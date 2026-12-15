@@ -1,0 +1,17 @@
+{{define "content"}}
+<p><a href="/equipment">← К списку</a></p>
+<h1>Новое рабочее место</h1>
+<form method="post" action="/equipment" hx-post="/equipment" hx-swap="none">
+  <div class="grid">
+    <input name="inventory_number" placeholder="Инв. номер, например WS-WIN-21" required maxlength="50">
+    <input name="name" placeholder="Название" required maxlength="200">
+  </div>
+  <select name="location" aria-label="Локация" required>
+    <option value="" disabled selected>Локация</option>
+    {{range .Locations}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+  </select>
+  <input name="os" placeholder="Операционная система" maxlength="100">
+  <textarea name="software" rows="4" placeholder="ПО: по одному в строке или через запятую"></textarea>
+  <button type="submit">Создать</button>
+</form>
+{{end}}

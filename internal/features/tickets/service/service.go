@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/errs"
@@ -15,6 +16,7 @@ type TicketsRepository interface {
 	Transition(ctx context.Context, id int, from, to domain.TicketStatus, resolution *string) error
 	Kinds(ctx context.Context) ([]domain.TicketKind, error)
 	ListByEquipment(ctx context.Context, equipmentID int) ([]domain.Ticket, error)
+	CreateKind(ctx context.Context, name string) (domain.TicketKind, error)
 }
 
 type TicketsService struct {
@@ -91,4 +93,18 @@ func (s *TicketsService) ListByEquipment(ctx context.Context, equipmentID int) (
 	}
 
 	return items, nil
+}
+
+func (s *TicketsService) CreateKind(ctx context.Context, name string) (domain.TicketKind, error) {
+	name = strings.TrimSpace(name)
+	if n := utf8.RuneCountInString(name); n == 0 || n > 50 {
+		return domain.TicketKind{}, fmt.Errorf("kind name length %d: %w", n, errs.ErrInvalidArgument)
+	}
+
+	k, err := s.repo.CreateKind(ctx, name)
+	if err != nil {
+		return domain.TicketKind{}, fmt.Errorf("create ticket kind: %w", err)
+	}
+
+	return k, nil
 }

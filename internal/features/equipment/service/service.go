@@ -16,6 +16,7 @@ type EquipmentRepository interface {
 	Events(ctx context.Context, equipmentID int) ([]domain.Event, error)
 	Decommission(ctx context.Context, id int, reason string) error
 	UpdateConfig(ctx context.Context, id int, os string, software []string) error
+	Create(ctx context.Context, e domain.Equipment) (domain.Equipment, error)
 }
 
 type EquipmentService struct {
@@ -54,10 +55,12 @@ func (s *EquipmentService) Events(ctx context.Context, equipmentID int) ([]domai
 }
 
 const (
-	maxReasonLen   = 500
-	maxOSLen       = 100
-	maxSoftwareLen = 100
-	maxSoftwareCnt = 50
+	maxReasonLen    = 500
+	maxOSLen        = 100
+	maxSoftwareLen  = 100
+	maxSoftwareCnt  = 50
+	maxInventoryLen = 50
+	maxNameLen      = 200
 )
 
 func (s *EquipmentService) Decommission(ctx context.Context, id int, reason string) error {
@@ -71,8 +74,49 @@ func (s *EquipmentService) Decommission(ctx context.Context, id int, reason stri
 	return nil
 }
 
+func (s *EquipmentService) Create(ctx context.Context, e domain.Equipment) (domain.Equipment, error) {
+	e.InventoryNumber = strings.TrimSpace(e.InventoryNumber)
+	e.Name = strings.TrimSpace(e.Name)
+	e.OS = strings.TrimSpace(e.OS)
+
+	if n := utf8.RuneCountInString(e.InventoryNumber); n == 0 || n > maxInventoryLen {
+		return domain.Equipment{}, fmt.Errorf("inventory number length %d: %w", n, errs.ErrInvalidArgument)
+	}
+	if n := utf8.RuneCountInString(e.Name); n == 0 || n > maxNameLen {
+		return domain.Equipment{}, fmt.Errorf("name length %d: %w", n, errs.ErrInvalidArgument)
+	}
+	if e.Location.ID <= 0 {
+		return domain.Equipment{}, fmt.Errorf("location id: %w", errs.ErrInvalidArgument)
+	}
+	if err := validateConfig(e.OS, e.Software); err != nil {
+		return domain.Equipment{}, err
+	}
+	if e.Software == nil {
+		e.Software = []string{}
+	}
+
+	created, err := s.repo.Create(ctx, e)
+	if err != nil {
+		return domain.Equipment{}, fmt.Errorf("create equipment: %w", err)
+	}
+	return created, nil
+}
+
 func (s *EquipmentService) UpdateConfig(ctx context.Context, id int, os string, software []string) error {
 	os = strings.TrimSpace(os)
+	if err := validateConfig(os, software); err != nil {
+		return err
+	}
+	if software == nil {
+		software = []string{}
+	}
+	if err := s.repo.UpdateConfig(ctx, id, os, software); err != nil {
+		return fmt.Errorf("update equipment config: %w", err)
+	}
+	return nil
+}
+
+func validateConfig(os string, software []string) error {
 	if utf8.RuneCountInString(os) > maxOSLen {
 		return fmt.Errorf("os too long: %w", errs.ErrInvalidArgument)
 	}
@@ -83,12 +127,6 @@ func (s *EquipmentService) UpdateConfig(ctx context.Context, id int, os string, 
 		if utf8.RuneCountInString(item) > maxSoftwareLen {
 			return fmt.Errorf("software item too long: %w", errs.ErrInvalidArgument)
 		}
-	}
-	if software == nil {
-		software = []string{}
-	}
-	if err := s.repo.UpdateConfig(ctx, id, os, software); err != nil {
-		return fmt.Errorf("update equipment config: %w", err)
 	}
 	return nil
 }

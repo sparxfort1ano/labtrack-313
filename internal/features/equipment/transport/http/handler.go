@@ -15,6 +15,7 @@ type EquipmentService interface {
 	Events(ctx context.Context, equipmentID int) ([]domain.Event, error)
 	Decommission(ctx context.Context, id int, reason string) error
 	UpdateConfig(ctx context.Context, id int, os string, software []string) error
+	Create(ctx context.Context, e domain.Equipment) (domain.Equipment, error)
 }
 
 type LocationsService interface {
@@ -66,6 +67,16 @@ func (h *EquipmentHTTPHandler) Routes() []server.Route {
 		{
 			Pattern:    "POST /equipment/{id}/config",
 			Handler:    h.UpdateConfig,
+			Middleware: engineer,
+		},
+		{
+			Pattern:    "GET /equipment/new",
+			Handler:    h.New,
+			Middleware: engineer,
+		},
+		{
+			Pattern:    "POST /equipment",
+			Handler:    h.Create,
 			Middleware: engineer,
 		},
 	}

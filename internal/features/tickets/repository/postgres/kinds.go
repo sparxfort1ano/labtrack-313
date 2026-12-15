@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/errs"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/repository/postgres"
 )
 
 func (r *TicketsRepository) Kinds(ctx context.Context) ([]domain.TicketKind, error) {
@@ -32,4 +34,21 @@ func (r *TicketsRepository) Kinds(ctx context.Context) ([]domain.TicketKind, err
 	}
 
 	return items, rows.Err()
+}
+
+func (r *TicketsRepository) CreateKind(ctx context.Context, name string) (domain.TicketKind, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.pool.OpTimeout())
+	defer cancel()
+
+	query := `INSERT INTO ticket_kinds (name) VALUES ($1) RETURNING id, name;`
+
+	var k domain.TicketKind
+	err := r.pool.QueryRow(ctx, query, name).Scan(&k.ID, &k.Name)
+	if postgres.IsUniqueViolation(err, "ticket_kinds") {
+		return domain.TicketKind{}, fmt.Errorf("ticket kind %q: %w", name, errs.ErrAlreadyExists)
+	}
+	if err != nil {
+		return domain.TicketKind{}, fmt.Errorf("insert ticket kind: %w", err)
+	}
+	return k, nil
 }

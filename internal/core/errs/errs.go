@@ -7,4 +7,5 @@ var (
 	ErrInvalidArgument = errors.New("invalid argument")
 	ErrConflict        = errors.New("conflict")
 	ErrForbidden       = errors.New("forbidden")
+	ErrAlreadyExists   = errors.New("already exists")
 )

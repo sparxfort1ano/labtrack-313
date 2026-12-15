@@ -7,6 +7,7 @@ import (
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/request"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
@@ -16,14 +17,17 @@ type TicketsService interface {
 	Create(ctx context.Context, t domain.Ticket) (domain.Ticket, error)
 	Start(ctx context.Context, id int) error
 	Close(ctx context.Context, id int, resolution string) error
+	Kinds(ctx context.Context) ([]domain.TicketKind, error)
+	CreateKind(ctx context.Context, name string) (domain.TicketKind, error)
 }
 
 type TicketsHTTPHandler struct {
 	tickets TicketsService
+	render  *render.Renderer
 }
 
-func NewTicketsHTTPHandler(tickets TicketsService) *TicketsHTTPHandler {
-	return &TicketsHTTPHandler{tickets: tickets}
+func NewTicketsHTTPHandler(tickets TicketsService, render *render.Renderer) *TicketsHTTPHandler {
+	return &TicketsHTTPHandler{tickets: tickets, render: render}
 }
 
 func (h *TicketsHTTPHandler) Routes() []server.Route {
@@ -41,6 +45,15 @@ func (h *TicketsHTTPHandler) Routes() []server.Route {
 		{
 			Pattern:    "POST /equipment/{id}/tickets/{ticketID}/close",
 			Handler:    h.Close,
+			Middleware: engineer,
+		},
+		{
+			Pattern: "GET /ticket-kinds",
+			Handler: h.Kinds,
+		},
+		{
+			Pattern:    "POST /ticket-kinds",
+			Handler:    h.CreateKind,
 			Middleware: engineer,
 		},
 	}
