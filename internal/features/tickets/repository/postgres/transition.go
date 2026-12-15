@@ -60,6 +60,7 @@ func (r *TicketsRepository) Transition(
 		if resolution != nil {
 			comment = *resolution
 		}
-		return insertEvent(ctx, tx, equipmentID, id, effect.Event, comment)
+
+		return postgres.InsertEvent(ctx, tx, equipmentID, &id, effect.Event, comment)
 	})
 }

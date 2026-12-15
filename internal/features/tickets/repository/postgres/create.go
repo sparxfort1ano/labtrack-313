@@ -46,7 +46,7 @@ func (r *TicketsRepository) Create(ctx context.Context, t domain.Ticket) (domain
 			return fmt.Errorf("equipment %d is decommissioned: %w", t.EquipmentID, errs.ErrConflict)
 		}
 
-		return insertEvent(ctx, tx, t.EquipmentID, t.ID, effect.Event, t.Description)
+		return postgres.InsertEvent(ctx, tx, t.EquipmentID, &t.ID, effect.Event, t.Description)
 	})
 	if err != nil {
 		return domain.Ticket{}, err

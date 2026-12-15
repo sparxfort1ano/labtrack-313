@@ -1,32 +1,13 @@
 package postgres
 
 import (
-	"context"
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/errs"
 )
-
-// insertEvent appends a row to the equipment lifecycle journal inside tx.
-func insertEvent(
-	ctx context.Context, tx pgx.Tx,
-	equipmentID, ticketID int, kind domain.EventKind, comment string,
-) error {
-	query := `
-	INSERT INTO equipment_events (equipment_id, ticket_id, kind, comment)
-	VALUES ($1, $2, $3, $4);`
-
-	_, err := tx.Exec(ctx, query, equipmentID, ticketID, string(kind), comment)
-	if err != nil {
-		return fmt.Errorf("insert event: %w", err)
-	}
-
-	return nil
-}
 
 // mapCreateError turns Postgres constraint violations into domain errors.
 func mapCreateError(t domain.Ticket, err error) error {
