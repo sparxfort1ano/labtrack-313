@@ -17,6 +17,7 @@ type EquipmentRepository interface {
 	Decommission(ctx context.Context, id int, reason string) error
 	UpdateConfig(ctx context.Context, id int, os string, software []string) error
 	Create(ctx context.Context, e domain.Equipment) (domain.Equipment, error)
+	RandomOperationalID(ctx context.Context) (int, error)
 }
 
 type EquipmentService struct {
@@ -129,4 +130,12 @@ func validateConfig(os string, software []string) error {
 		}
 	}
 	return nil
+}
+
+func (s *EquipmentService) RandomOperationalID(ctx context.Context) (int, error) {
+	id, err := s.repo.RandomOperationalID(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("pick random equipment: %w", err)
+	}
+	return id, nil
 }

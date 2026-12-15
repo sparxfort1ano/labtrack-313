@@ -1,5 +1,18 @@
 {{define "content"}}
 <h1>Дашборд</h1>
+{{if .Role.CanManageEquipment}}
+<div class="grid">
+  <form method="post" action="/demo/simulate-failure"
+        hx-post="/demo/simulate-failure" hx-target="#dashboard" hx-swap="outerHTML">
+    <button type="submit" class="secondary">Симулировать сбой</button>
+  </form>
+  <form method="post" action="/demo/reset"
+        hx-post="/demo/reset" hx-target="#dashboard" hx-swap="outerHTML"
+        hx-confirm="Сбросить все данные к демо-состоянию? Всё, что вы добавили или изменили, будет потеряно.">
+    <button type="submit" class="contrast outline">Сбросить демо-данные</button>
+  </form>
+</div>
+{{end}}
 {{template "dashboard_body" .}}
 {{end}}
 
