@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>Типы заявок</h1>
+{{template "kinds_list" .}}
+{{end}}
+
+{{define "kinds_list"}}
+<div id="kinds">
+  {{if .Role.CanManageTickets}}
+  <form method="post" action="/ticket-kinds" hx-post="/ticket-kinds" hx-target="#kinds" hx-swap="outerHTML">
+    <div class="grid">
+      <input name="name" placeholder="Новый тип, например «Периферия»" required maxlength="50">
+      <button type="submit">Добавить</button>
+    </div>
+  </form>
+  {{end}}
+  <ul>{{range .Items}}<li>{{.Name}}</li>{{end}}</ul>
+</div>
+{{end}}

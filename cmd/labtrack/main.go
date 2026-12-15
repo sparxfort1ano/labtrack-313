@@ -23,6 +23,7 @@ import (
 	equipmentHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/transport/http"
 	locationsPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/locations/repository/postgres"
 	locationsService "github.com/sparxfort1ano/labtrack-313/internal/features/locations/service"
+	locationsHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/locations/transport/http"
 	sessionHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/session/transport/http"
 	ticketsPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/tickets/repository/postgres"
 	ticketsService "github.com/sparxfort1ano/labtrack-313/internal/features/tickets/service"
@@ -100,8 +101,8 @@ func main() {
 		ticketsSvc,
 		renderer,
 	)
-
-	ticketsHandler := ticketsHTTP.NewTicketsHTTPHandler(ticketsSvc)
+	locationsHandler := locationsHTTP.NewLocationsHTTPHandler(locationsSvc, renderer)
+	ticketsHandler := ticketsHTTP.NewTicketsHTTPHandler(ticketsSvc, renderer)
 
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(
@@ -116,6 +117,7 @@ func main() {
 	httpServer.RegisterRoutes(equipmentHandler.Routes()...)
 	httpServer.RegisterRoutes(ticketsHandler.Routes()...)
 	httpServer.RegisterRoutes(sessionHTTP.NewSessionHTTPHandler().Routes()...)
+	httpServer.RegisterRoutes(locationsHandler.Routes()...)
 
 	staticFS, err := fs.Sub(web.FS, "static")
 	if err != nil {

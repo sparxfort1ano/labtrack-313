@@ -1,3 +1,16 @@
+package http
+
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/request"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
+)
+
 type newPage struct {
 	render.Base
 	Locations []domain.Location

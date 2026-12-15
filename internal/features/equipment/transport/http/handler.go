@@ -15,7 +15,7 @@ type EquipmentService interface {
 	Events(ctx context.Context, equipmentID int) ([]domain.Event, error)
 	Decommission(ctx context.Context, id int, reason string) error
 	UpdateConfig(ctx context.Context, id int, os string, software []string) error
-	Create(ctx, e domain.Equipment) (domain.Equipment, error)
+	Create(ctx context.Context, e domain.Equipment) (domain.Equipment, error)
 }
 
 type LocationsService interface {
