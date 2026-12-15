@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/errs"
@@ -12,6 +14,8 @@ type EquipmentRepository interface {
 	List(ctx context.Context, f domain.EquipmentFilter) ([]domain.Equipment, error)
 	Get(ctx context.Context, id int) (domain.Equipment, error)
 	Events(ctx context.Context, equipmentID int) ([]domain.Event, error)
+	Decommission(ctx context.Context, id int, reason string) error
+	UpdateConfig(ctx context.Context, id int, os string, software []string) error
 }
 
 type EquipmentService struct {
@@ -47,4 +51,44 @@ func (s *EquipmentService) Events(ctx context.Context, equipmentID int) ([]domai
 		return nil, fmt.Errorf("list events: %w", err)
 	}
 	return items, nil
+}
+
+const (
+	maxReasonLen   = 500
+	maxOSLen       = 100
+	maxSoftwareLen = 100
+	maxSoftwareCnt = 50
+)
+
+func (s *EquipmentService) Decommission(ctx context.Context, id int, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if n := utf8.RuneCountInString(reason); n == 0 || n > maxReasonLen {
+		return fmt.Errorf("reason length %d: %w", n, errs.ErrInvalidArgument)
+	}
+	if err := s.repo.Decommission(ctx, id, reason); err != nil {
+		return fmt.Errorf("decommission equipment: %w", err)
+	}
+	return nil
+}
+
+func (s *EquipmentService) UpdateConfig(ctx context.Context, id int, os string, software []string) error {
+	os = strings.TrimSpace(os)
+	if utf8.RuneCountInString(os) > maxOSLen {
+		return fmt.Errorf("os too long: %w", errs.ErrInvalidArgument)
+	}
+	if len(software) > maxSoftwareCnt {
+		return fmt.Errorf("too many software items: %w", errs.ErrInvalidArgument)
+	}
+	for _, item := range software {
+		if utf8.RuneCountInString(item) > maxSoftwareLen {
+			return fmt.Errorf("software item too long: %w", errs.ErrInvalidArgument)
+		}
+	}
+	if software == nil {
+		software = []string{}
+	}
+	if err := s.repo.UpdateConfig(ctx, id, os, software); err != nil {
+		return fmt.Errorf("update equipment config: %w", err)
+	}
+	return nil
 }

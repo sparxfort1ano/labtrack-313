@@ -17,7 +17,18 @@
   <header class="container">
     <nav>
       <ul><li><strong>LabTrack 313</strong></li></ul>
-      <ul><li><a href="/equipment">Оборудование</a></li></ul>
+      <ul>
+        <li><a href="/equipment">Оборудование</a></li>
+        <li>
+          <form hx-post="/role" hx-trigger="change" hx-swap="none">
+            <select name="role" aria-label="Роль">
+              <option value="user" {{if eq .Role "user"}}selected{{end}}>Пользователь</option>
+              <option value="engineer" {{if eq .Role "engineer"}}selected{{end}}>Инженер</option>
+            </select>
+            <noscript><button type="submit">OK</button></noscript>
+          </form>
+        </li>
+      </ul>
     </nav>
   </header>
   <main class="container">

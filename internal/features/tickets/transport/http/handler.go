@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/request"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
@@ -26,10 +27,22 @@ func NewTicketsHTTPHandler(tickets TicketsService) *TicketsHTTPHandler {
 }
 
 func (h *TicketsHTTPHandler) Routes() []server.Route {
+	engineer := []middleware.Middleware{middleware.Require(domain.Role.CanManageTickets)}
 	return []server.Route{
-		{Pattern: "POST /equipment/{id}/tickets", Handler: h.Create},
-		{Pattern: "POST /equipment/{id}/tickets/{ticketID}/start", Handler: h.Start},
-		{Pattern: "POST /equipment/{id}/tickets/{ticketID}/close", Handler: h.Close},
+		{
+			Pattern: "POST /equipment/{id}/tickets",
+			Handler: h.Create,
+		},
+		{
+			Pattern:    "POST /equipment/{id}/tickets/{ticketID}/start",
+			Handler:    h.Start,
+			Middleware: engineer,
+		},
+		{
+			Pattern:    "POST /equipment/{id}/tickets/{ticketID}/close",
+			Handler:    h.Close,
+			Middleware: engineer,
+		},
 	}
 }
 

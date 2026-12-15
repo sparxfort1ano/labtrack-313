@@ -22,16 +22,18 @@
     <header>№{{.ID}} · {{.Kind.Name}} · приоритет: {{priorityLabel .Priority}} · {{ticketStatusLabel .Status}}</header>
     <p>{{.Description}}</p>
     <footer>
-      {{if eq .Status "new"}}
-      <button hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/start"
-              hx-target="#card" hx-swap="outerHTML">Взять в работу</button>
-      {{else}}
-      <form hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/close"
-            hx-target="#card" hx-swap="outerHTML">
-        <input name="resolution" placeholder="Что сделано" required maxlength="500">
-        <button type="submit">Закрыть заявку</button>
-      </form>
-      {{end}}
+        {{if not $.Role.CanManageTickets}}
+            <small>Заявку обрабатывает инженер ремонтной лаборатории.</small>
+        {{else if eq .Status "new"}}
+            <button hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/start"
+                    hx-target="#card" hx-swap="outerHTML">Взять в работу</button>
+        {{else}}
+            <form hx-post="/equipment/{{$.Equipment.ID}}/tickets/{{.ID}}/close"
+                hx-target="#card" hx-swap="outerHTML">
+            <input name="resolution" placeholder="Что сделано" required maxlength="500">
+            <button type="submit">Закрыть заявку</button>
+            </form>
+        {{end}}
     </footer>
   </article>
   {{else}}
@@ -52,6 +54,33 @@
     </form>
     {{else}}
     <p>Оборудование списано, заявки не принимаются.</p>
+    {{end}}
+  {{end}}
+
+  {{if .Role.CanManageEquipment}}
+    {{if ne .Equipment.Status "decommissioned"}}
+    <h2>Управление</h2>
+    <details>
+        <summary>Изменить ОС и ПО</summary>
+        <form hx-post="/equipment/{{.Equipment.ID}}/config" hx-target="#card" hx-swap="outerHTML">
+        <input name="os" value="{{.Equipment.OS}}" placeholder="Операционная система" maxlength="100">
+        <textarea name="software" rows="4" placeholder="По одному в строке или через запятую">{{range $i, $s := .Equipment.Software}}{{if $i}}{{"\n"}}{{end}}{{$s}}{{end}}</textarea>
+        <button type="submit">Сохранить</button>
+        </form>
+    </details>
+
+    {{if eq .Equipment.Status "operational"}}
+    <details>
+        <summary>Списать оборудование</summary>
+        <form hx-post="/equipment/{{.Equipment.ID}}/decommission" hx-target="#card" hx-swap="outerHTML"
+            hx-confirm="Списать оборудование? Это действие необратимо.">
+        <input name="reason" placeholder="Причина списания" required maxlength="500">
+        <button type="submit" class="secondary">Списать</button>
+        </form>
+    </details>
+    {{else}}
+    <p><small>Списать можно только исправное оборудование без открытых заявок.</small></p>
+    {{end}}
     {{end}}
   {{end}}
 

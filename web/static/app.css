@@ -7,3 +7,5 @@
 .timeline { list-style: none; padding: 0; }
 .timeline li { padding: .4rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
 .timeline time { color: var(--pico-muted-color); margin-right: .5rem; }
+nav form { margin: 0; }
+nav select { margin: 0; width: auto; }
