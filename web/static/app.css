@@ -9,3 +9,15 @@
 .timeline time { color: var(--pico-muted-color); margin-right: .5rem; }
 nav form { margin: 0; }
 nav select { margin: 0; width: auto; }
+.stack { display: flex; height: 1rem; border-radius: .5rem; overflow: hidden; background: var(--pico-muted-border-color); }
+.stack span { display: block; height: 100%; }
+.seg-operational    { background: #2e7d32; }
+.seg-needs_service  { background: #ef6c00; }
+.seg-in_repair      { background: #c62828; }
+.seg-decommissioned { background: #616161; }
+.loc-row { margin-bottom: 1rem; }
+.loc-row p { margin-bottom: .25rem; }
+.stat-operational    { border-left: .4rem solid #2e7d32; }
+.stat-needs_service  { border-left: .4rem solid #ef6c00; }
+.stat-in_repair      { border-left: .4rem solid #c62828; }
+.stat-decommissioned { border-left: .4rem solid #616161; }

@@ -32,6 +32,7 @@ func New(fsys fs.FS, tz *timeutil.Formatter) (*Renderer, error) {
 		"priorityLabel":     PriorityLabel,
 		"ticketStatusLabel": TicketStatusLabel,
 		"eventLabel":        EventLabel,
+		"pct":               Percent,
 	}
 
 	files, err := fs.Glob(fsys, "templates/*.html")
@@ -149,4 +150,11 @@ func label[K ~string](m map[K]string, k K) string {
 		return l
 	}
 	return string(k)
+}
+
+func Percent(part, total int) int {
+	if total == 0 {
+		return 0
+	}
+	return part * 100 / total
 }

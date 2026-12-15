@@ -1,0 +1,41 @@
+{{define "content"}}
+<h1>Заявки</h1>
+<form method="get" action="/tickets"
+      hx-get="/tickets" hx-trigger="change"
+      hx-target="#tickets-table" hx-swap="outerHTML" hx-push-url="true">
+  <select name="status" aria-label="Статус заявки">
+    <option value="">Все статусы</option>
+    {{range .Statuses}}
+      <option value="{{.Value}}" {{if eq .Value $.Status}}selected{{end}}>{{.Label}}</option>
+    {{end}}
+  </select>
+  <noscript><button type="submit">Применить</button></noscript>
+</form>
+{{template "tickets_table" .}}
+{{end}}
+
+{{define "tickets_table"}}
+<div id="tickets-table">
+  <p>Найдено: {{len .Items}}</p>
+  <table>
+    <thead>
+      <tr><th>№</th><th>Место</th><th>Тип</th><th>Описание</th><th>Приоритет</th><th>Статус</th><th>Создана</th></tr>
+    </thead>
+    <tbody>
+    {{range .Items}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td><a href="/equipment/{{.EquipmentID}}">{{.InventoryNumber}}</a></td>
+        <td>{{.Kind.Name}}</td>
+        <td>{{.Description}}</td>
+        <td>{{priorityLabel .Priority}}</td>
+        <td>{{ticketStatusLabel .Status}}</td>
+        <td>{{fmtTime .CreatedAt}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="7">Заявок нет</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

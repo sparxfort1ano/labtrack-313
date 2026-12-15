@@ -18,6 +18,9 @@ import (
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/server"
+	dashboardPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/repository/postgres"
+	dashboardService "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/service"
+	dashboardHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/dashboard/transport/http"
 	equipmentPostgres "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/repository/postgres"
 	equipmentService "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/service"
 	equipmentHTTP "github.com/sparxfort1ano/labtrack-313/internal/features/equipment/transport/http"
@@ -103,6 +106,10 @@ func main() {
 	)
 	locationsHandler := locationsHTTP.NewLocationsHTTPHandler(locationsSvc, renderer)
 	ticketsHandler := ticketsHTTP.NewTicketsHTTPHandler(ticketsSvc, renderer)
+	dashboardHandler := dashboardHTTP.NewDashboardHTTPHandler(
+		dashboardService.NewDashboardService(dashboardPostgres.NewDashboardRepository(pool)),
+		renderer,
+	)
 
 	log.Debug("initializing HTTP server")
 	httpServer := server.NewHTTPServer(
@@ -118,6 +125,7 @@ func main() {
 	httpServer.RegisterRoutes(ticketsHandler.Routes()...)
 	httpServer.RegisterRoutes(sessionHTTP.NewSessionHTTPHandler().Routes()...)
 	httpServer.RegisterRoutes(locationsHandler.Routes()...)
+	httpServer.RegisterRoutes(dashboardHandler.Routes()...)
 
 	staticFS, err := fs.Sub(web.FS, "static")
 	if err != nil {

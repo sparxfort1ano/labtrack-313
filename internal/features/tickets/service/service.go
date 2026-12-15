@@ -17,6 +17,7 @@ type TicketsRepository interface {
 	Kinds(ctx context.Context) ([]domain.TicketKind, error)
 	ListByEquipment(ctx context.Context, equipmentID int) ([]domain.Ticket, error)
 	CreateKind(ctx context.Context, name string) (domain.TicketKind, error)
+	List(ctx context.Context, f domain.TicketFilter) ([]domain.TicketListItem, error)
 }
 
 type TicketsService struct {
@@ -107,4 +108,15 @@ func (s *TicketsService) CreateKind(ctx context.Context, name string) (domain.Ti
 	}
 
 	return k, nil
+}
+
+func (s *TicketsService) List(ctx context.Context, f domain.TicketFilter) ([]domain.TicketListItem, error) {
+	if f.Status != nil && !f.Status.Valid() {
+		return nil, fmt.Errorf("status %q: %w", *f.Status, errs.ErrInvalidArgument)
+	}
+	items, err := s.repo.List(ctx, f)
+	if err != nil {
+		return nil, fmt.Errorf("list tickets: %w", err)
+	}
+	return items, nil
 }

@@ -96,3 +96,19 @@ func (t Ticket) Validate() error {
 	}
 	return nil
 }
+
+type TicketFilter struct {
+	Status *TicketStatus // nil = all
+}
+
+// TicketListItem is a ticket together with its device, for the common list.
+type TicketListItem struct {
+	Ticket
+	InventoryNumber string
+	EquipmentName   string
+}
+
+func (s TicketStatus) Valid() bool {
+	_, ok := ticketEffects[s]
+	return ok
+}

@@ -19,6 +19,7 @@ type TicketsService interface {
 	Close(ctx context.Context, id int, resolution string) error
 	Kinds(ctx context.Context) ([]domain.TicketKind, error)
 	CreateKind(ctx context.Context, name string) (domain.TicketKind, error)
+	List(ctx context.Context, f domain.TicketFilter) ([]domain.TicketListItem, error)
 }
 
 type TicketsHTTPHandler struct {
@@ -55,6 +56,10 @@ func (h *TicketsHTTPHandler) Routes() []server.Route {
 			Pattern:    "POST /ticket-kinds",
 			Handler:    h.CreateKind,
 			Middleware: engineer,
+		},
+		{
+			Pattern: "GET /tickets",
+			Handler: h.List,
 		},
 	}
 }
