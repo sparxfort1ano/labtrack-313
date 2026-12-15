@@ -1,0 +1,37 @@
+{{define "content"}}
+<h1>Дашборд</h1>
+{{template "dashboard_body" .}}
+{{end}}
+
+{{define "dashboard_body"}}
+<div id="dashboard" hx-get="/dashboard" hx-trigger="every 3s" hx-swap="outerHTML">
+  <div class="grid">
+    <a href="/equipment"><article><header>Всего мест</header><h2>{{.D.Total}}</h2></article></a>
+    <a href="/equipment?status=operational"><article class="stat-operational"><header>Исправно</header><h2>{{.D.Operational}}</h2></article></a>
+    <a href="/equipment?status=needs_service"><article class="stat-needs_service"><header>Требует обслуживания</header><h2>{{.D.NeedsService}}</h2></article></a>
+    <a href="/equipment?status=in_repair"><article class="stat-in_repair"><header>В ремонте</header><h2>{{.D.InRepair}}</h2></article></a>
+    <a href="/equipment?status=decommissioned"><article class="stat-decommissioned"><header>Списано</header><h2>{{.D.Decommissioned}}</h2></article></a>
+  </div>
+
+  <h2>По локациям</h2>
+  {{range .D.Locations}}
+  <div class="loc-row">
+    <p><a href="/equipment?location={{.ID}}">{{.Name}}</a> <small>({{.Total}})</small></p>
+    <div class="stack">
+      <span class="seg-operational"    style="width:{{pct .Operational .Total}}%"    title="Исправно: {{.Operational}}"></span>
+      <span class="seg-needs_service"  style="width:{{pct .NeedsService .Total}}%"   title="Требует обслуживания: {{.NeedsService}}"></span>
+      <span class="seg-in_repair"      style="width:{{pct .InRepair .Total}}%"       title="В ремонте: {{.InRepair}}"></span>
+      <span class="seg-decommissioned" style="width:{{pct .Decommissioned .Total}}%" title="Списано: {{.Decommissioned}}"></span>
+    </div>
+  </div>
+  {{end}}
+
+  <h2>Заявки</h2>
+  <div class="grid">
+    <a href="/tickets?status=new"><article><header>Новые</header><h2>{{.D.TicketsNew}}</h2></article></a>
+    <a href="/tickets?status=in_progress"><article><header>В работе</header><h2>{{.D.TicketsInProgress}}</h2></article></a>
+    <a href="/tickets?status=closed"><article><header>Закрытые</header><h2>{{.D.TicketsClosed}}</h2></article></a>
+  </div>
+  <p><small>Обновляется автоматически каждые 3 секунды.</small></p>
+</div>
+{{end}}
