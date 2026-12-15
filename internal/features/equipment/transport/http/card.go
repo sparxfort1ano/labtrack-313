@@ -4,12 +4,15 @@ import (
 	"net/http"
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/request"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
 )
 
 // cardPage is the data passed to equipment_card.html.
 type cardPage struct {
+	render.Base
 	Equipment  domain.Equipment
 	Events     []domain.Event
 	Tickets    []domain.Ticket
@@ -19,6 +22,8 @@ type cardPage struct {
 
 func (h *EquipmentHTTPHandler) Card(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	role := middleware.RoleFromContext(ctx)
 
 	id, err := request.PathInt(r, "id")
 	if err != nil {
@@ -51,6 +56,7 @@ func (h *EquipmentHTTPHandler) Card(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := cardPage{
+		Base:      render.Base{Role: role},
 		Equipment: eq,
 		Events:    events,
 		Tickets:   tickets,

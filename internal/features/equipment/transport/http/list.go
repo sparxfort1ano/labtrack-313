@@ -7,6 +7,7 @@ import (
 
 	"github.com/sparxfort1ano/labtrack-313/internal/core/domain"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/errs"
+	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/middleware"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/render"
 	"github.com/sparxfort1ano/labtrack-313/internal/core/transport/http/response"
 )
@@ -18,6 +19,7 @@ type statusOption struct {
 
 // listPage is the data passed to equipment.html.
 type listPage struct {
+	render.Base
 	Items      []domain.Equipment
 	Locations  []domain.Location
 	Statuses   []statusOption
@@ -27,6 +29,8 @@ type listPage struct {
 
 func (h *EquipmentHTTPHandler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	role := middleware.RoleFromContext(ctx)
 
 	filter, err := filterFromQuery(r)
 	if err != nil {
@@ -40,7 +44,7 @@ func (h *EquipmentHTTPHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := listPage{Items: items}
+	page := listPage{Base: render.Base{Role: role}, Items: items}
 
 	w.Header().Add("Vary", "HX-Request")
 	if r.Header.Get("HX-Request") == "true" {

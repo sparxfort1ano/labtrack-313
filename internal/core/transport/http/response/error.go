@@ -27,6 +27,9 @@ func Error(w http.ResponseWriter, r *http.Request, err error, msg string) {
 	case errors.Is(err, errs.ErrConflict):
 		code, text = http.StatusConflict, "Действие недоступно: состояние уже изменилось. Обновите страницу"
 		log.Warn(msg, zap.Error(err))
+	case errors.Is(err, errs.ErrForbidden):
+		code, text = http.StatusForbidden, "Недостаточно прав для этого действия"
+		log.Warn(msg, zap.Error(err))
 	default:
 		log.Error(msg, zap.Error(err))
 	}

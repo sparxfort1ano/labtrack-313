@@ -46,14 +46,15 @@ func (s *HTTPServer) HandleFunc(pattern string, h http.HandlerFunc) {
 }
 
 type Route struct {
-	Pattern string
-	Handler http.HandlerFunc
+	Pattern    string
+	Handler    http.HandlerFunc
+	Middleware []middleware.Middleware
 }
 
 // RegisterRoutes registers multiple routes.
 func (s *HTTPServer) RegisterRoutes(routes ...Route) {
 	for _, r := range routes {
-		s.HandleFunc(r.Pattern, r.Handler)
+		s.mux.Handle(r.Pattern, middleware.Chain(r.Handler, r.Middleware...))
 	}
 }
 

@@ -19,6 +19,11 @@ type Renderer struct {
 	pages map[string]*template.Template
 }
 
+// Base is embedded into every page's data; the layout reads Role from it.
+type Base struct {
+	Role domain.Role
+}
+
 // New does templates loading and parsing on start-up.
 func New(fsys fs.FS, tz *timeutil.Formatter) (*Renderer, error) {
 	funcs := template.FuncMap{
